@@ -157,6 +157,7 @@ namespace Google.Cloud.Storage.V1
                 {
                     return statusProgress;
                 }
+                rangeStart = statusProgress.BytesSent;
             }
 
             return uploader.UploadChunk(
@@ -188,6 +189,7 @@ namespace Google.Cloud.Storage.V1
                 {
                     return statusProgress;
                 }
+                rangeStart = statusProgress.BytesSent;
             }
 
             return await uploader.UploadChunkAsync(

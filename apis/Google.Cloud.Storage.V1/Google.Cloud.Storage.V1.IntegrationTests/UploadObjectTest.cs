@@ -496,7 +496,7 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             Assert.Equal(chunk1Size + chunk2Size, progress2.BytesSent);
 
             // Chunk 3 (Final)
-            var progress3 = client.UploadChunk(uploadUri, chunk3Stream, isFinalChunk: true, rangeStart: chunk1Size + chunk2Size);
+            var progress3 = client.UploadChunk(uploadUri, chunk3Stream, isFinalChunk: true);
             Assert.Equal(UploadStatus.Completed, progress3.Status);
             Assert.Equal(totalSize, progress3.BytesSent);
 
@@ -540,7 +540,7 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             Assert.Equal(chunk1Size + chunk2Size, progress2.BytesSent);
 
             // Chunk 3 (Final)
-            var progress3 = await client.UploadChunkAsync(uploadUri, chunk3Stream, isFinalChunk: true, rangeStart: chunk1Size + chunk2Size);
+            var progress3 = await client.UploadChunkAsync(uploadUri, chunk3Stream, isFinalChunk: true);
             Assert.Equal(UploadStatus.Completed, progress3.Status);
             Assert.Equal(totalSize, progress3.BytesSent);
 
