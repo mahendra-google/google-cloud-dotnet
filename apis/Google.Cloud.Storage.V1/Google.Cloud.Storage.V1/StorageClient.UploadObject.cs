@@ -216,7 +216,7 @@ namespace Google.Cloud.Storage.V1
         /// <param name="rangeStart">
         /// The starting byte offset for this chunk.
         /// <para>
-        /// Passing an explicit offset avoids an extra <c>QueryUploadStatus</c> call:
+        /// Passing an explicit offset avoids an extra <see cref="QueryUploadStatus(Uri)"/> call:
         /// <list type="bullet">
         /// <item><description>Pass <c>0</c> for the initial chunk.</description></item>
         /// <item><description>Pass the current offset if it is already tracked by the caller.</description></item>
@@ -249,7 +249,7 @@ namespace Google.Cloud.Storage.V1
         /// <param name="rangeStart">
         /// The starting byte offset for this chunk.
         /// <para>
-        /// Passing an explicit offset avoids an extra <c>QueryUploadStatusAsync</c> call:
+        /// Passing an explicit offset avoids an extra <see cref="QueryUploadStatusAsync(Uri, CancellationToken)"/> call:
         /// <list type="bullet">
         /// <item><description>Pass <c>0</c> for the initial chunk.</description></item>
         /// <item><description>Pass the current offset if it is already tracked by the caller.</description></item>
