@@ -633,6 +633,48 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             Assert.IsType<ArgumentException>(progress.Exception);
         }
 
+        [Fact]
+        public async Task ManualChunkUpload_ChunkAfterFinalizationWithoutRangeStart_ReturnsFailed()
+        {
+            var client = _fixture.Client;
+            var bucket = _fixture.SingleVersionBucket;
+            var name = IdGenerator.FromGuid();
+            var data = GenerateData(100);
+
+            var uploadUri = await client.InitiateUploadSessionAsync(bucket, name, "application/octet-stream", contentLength: null);
+            var completed = await client.UploadChunkAsync(uploadUri, data, isFinalChunk: true, rangeStart: 0);
+            Assert.Equal(UploadStatus.Completed, completed.Status);
+
+            // A late chunk without rangeStart must not be reported as uploaded.
+            var late = GenerateData(256 * 1024);
+            var progress = await client.UploadChunkAsync(uploadUri, late, isFinalChunk: false);
+
+            Assert.Equal(UploadStatus.Failed, progress.Status);
+            Assert.IsType<InvalidOperationException>(progress.Exception);
+            Assert.Equal(100, progress.BytesSent);
+            ValidateData(bucket, name, data);
+        }
+
+        [Fact]
+        public async Task ManualChunkUpload_ChunkAfterFinalizationWithoutRangeStart_Sync_ReturnsFailed()
+        {
+            var client = _fixture.Client;
+            var bucket = _fixture.SingleVersionBucket;
+            var name = IdGenerator.FromGuid();
+            var data = GenerateData(100);
+
+            var uploadUri = await client.InitiateUploadSessionAsync(bucket, name, "application/octet-stream", contentLength: null);
+            var completed = client.UploadChunk(uploadUri, data, isFinalChunk: true, rangeStart: 0);
+            Assert.Equal(UploadStatus.Completed, completed.Status);
+
+            var late = GenerateData(256 * 1024);
+            var progress = client.UploadChunk(uploadUri, late, isFinalChunk: false);
+
+            Assert.Equal(UploadStatus.Failed, progress.Status);
+            Assert.IsType<InvalidOperationException>(progress.Exception);
+            ValidateData(bucket, name, data);
+        }
+
         private class BreakUploadInterceptor : IHttpExecuteInterceptor
         {
             internal byte[] UploadedBytes { get; set; }

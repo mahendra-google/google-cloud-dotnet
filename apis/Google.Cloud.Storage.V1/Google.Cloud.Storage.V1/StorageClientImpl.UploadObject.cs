@@ -148,14 +148,14 @@ namespace Google.Cloud.Storage.V1
             GaxPreconditions.CheckNotNull(chunkStream, nameof(chunkStream));
             GaxPreconditions.CheckNonNegative(totalKnownSize, nameof(totalKnownSize));
             GaxPreconditions.CheckNonNegative(rangeStart, nameof(rangeStart));
-            var uploader = CreateResumableUploader(uploadUri, chunkStream);
+            var uploader = CreateResumableUploader(uploadUri, Stream.Null);
 
             if (rangeStart == null)
             {
                 var statusProgress = uploader.QueryUploadStatus();
                 if (statusProgress.Status != UploadStatus.Uploading)
                 {
-                    return statusProgress;
+                    return HandleNonUploadingStatus(statusProgress);
                 }
                 rangeStart = statusProgress.BytesSent;
             }
@@ -180,14 +180,14 @@ namespace Google.Cloud.Storage.V1
             GaxPreconditions.CheckNotNull(chunkStream, nameof(chunkStream));
             GaxPreconditions.CheckNonNegative(totalKnownSize, nameof(totalKnownSize));
             GaxPreconditions.CheckNonNegative(rangeStart, nameof(rangeStart));
-            var uploader = CreateResumableUploader(uploadUri, chunkStream);
+            var uploader = CreateResumableUploader(uploadUri, Stream.Null);
 
             if (rangeStart == null)
             {
                 var statusProgress = await uploader.QueryUploadStatusAsync(cancellationToken).ConfigureAwait(false);
                 if (statusProgress.Status != UploadStatus.Uploading)
                 {
-                    return statusProgress;
+                    return HandleNonUploadingStatus(statusProgress);
                 }
                 rangeStart = statusProgress.BytesSent;
             }
@@ -240,6 +240,35 @@ namespace Google.Cloud.Storage.V1
             GaxPreconditions.CheckNotNull(uploadUri, nameof(uploadUri));
             var uploader = CreateResumableUploader(uploadUri, Stream.Null);
             return await uploader.QueryUploadStatusAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Handles a status query result other than <see cref="UploadStatus.Uploading"/> when the caller did not specify
+        /// a range start. A query failure is returned as is. A session that is already completed means the caller's
+        /// chunk was not (and will not be) uploaded, so it is reported as <see cref="UploadStatus.Failed"/>, never as
+        /// <see cref="UploadStatus.Completed"/>.
+        /// </summary>
+        private static IUploadProgress HandleNonUploadingStatus(IUploadProgress statusProgress) =>
+            statusProgress.Status == UploadStatus.Completed
+                ? new ChunkNotUploadedProgress(statusProgress.BytesSent)
+                : statusProgress;
+
+        /// <summary>
+        /// A <see cref="UploadStatus.Failed"/> progress for a chunk that was not uploaded because the session had
+        /// already been finalized.
+        /// </summary>
+        private sealed class ChunkNotUploadedProgress : IUploadProgress
+        {
+            internal ChunkNotUploadedProgress(long finalizedSize)
+            {
+                BytesSent = finalizedSize;
+                Exception = new InvalidOperationException(
+                    $"The upload session has already been finalized with {finalizedSize} bytes; the chunk was not uploaded.");
+            }
+
+            public UploadStatus Status => UploadStatus.Failed;
+            public long BytesSent { get; }
+            public Exception Exception { get; }
         }
 
         /// <summary>
