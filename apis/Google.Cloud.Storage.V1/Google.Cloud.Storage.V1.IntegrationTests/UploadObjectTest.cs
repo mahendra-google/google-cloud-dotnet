@@ -602,7 +602,7 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
         }
 
         [Fact]
-        public async Task ManualChunkUpload_InvalidIntermediateChunkSize_Sync_Fails()
+        public async Task ManualChunkUpload_InvalidIntermediateChunkSize_Sync_Throws()
         {
             var client = _fixture.Client;
             var bucket = _fixture.SingleVersionBucket;
@@ -610,15 +610,11 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             var stream = GenerateData(100); // 100 bytes is not a multiple of 256 KiB
 
             var uploadUri = await client.InitiateUploadSessionAsync(bucket, name, "application/octet-stream", contentLength: null);
-
-            var progress = client.UploadChunk(uploadUri, stream, isFinalChunk: false);
-
-            Assert.Equal(UploadStatus.Failed, progress.Status);
-            Assert.IsType<ArgumentException>(progress.Exception);
+            Assert.Throws<ArgumentException>(() => client.UploadChunk(uploadUri, stream, isFinalChunk: false));
         }
 
         [Fact]
-        public async Task ManualChunkUpload_InvalidIntermediateChunkSize_Async_Fails()
+        public async Task ManualChunkUpload_InvalidIntermediateChunkSize_Async_Throws()
         {
             var client = _fixture.Client;
             var bucket = _fixture.SingleVersionBucket;
@@ -626,11 +622,7 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             var stream = GenerateData(100); // 100 bytes is not a multiple of 256 KiB
 
             var uploadUri = await client.InitiateUploadSessionAsync(bucket, name, "application/octet-stream", contentLength: null);
-
-            var progress = await client.UploadChunkAsync(uploadUri, stream, isFinalChunk: false);
-
-            Assert.Equal(UploadStatus.Failed, progress.Status);
-            Assert.IsType<ArgumentException>(progress.Exception);
+            await Assert.ThrowsAsync<ArgumentException>(() =>  client.UploadChunkAsync(uploadUri, stream, isFinalChunk: false));
         }
 
         [Fact]
