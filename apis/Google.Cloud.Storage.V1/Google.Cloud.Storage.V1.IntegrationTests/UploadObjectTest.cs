@@ -622,7 +622,7 @@ namespace Google.Cloud.Storage.V1.IntegrationTests
             var stream = GenerateData(100); // 100 bytes is not a multiple of 256 KiB
 
             var uploadUri = await client.InitiateUploadSessionAsync(bucket, name, "application/octet-stream", contentLength: null);
-            await Assert.ThrowsAsync<ArgumentException>(() =>  client.UploadChunkAsync(uploadUri, stream, isFinalChunk: false));
+            await Assert.ThrowsAsync<ArgumentException>(() => client.UploadChunkAsync(uploadUri, stream, isFinalChunk: false));
         }
 
         [Fact]

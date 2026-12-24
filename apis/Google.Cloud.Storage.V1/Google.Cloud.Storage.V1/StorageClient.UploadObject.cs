@@ -208,8 +208,6 @@ namespace Google.Cloud.Storage.V1
         /// exact multiple of 256 KiB (262,144 bytes). The final chunk may be of arbitrary length.
         /// When <paramref name="rangeStart"/> is not specified, the current committed byte offset is queried from 
         /// the server first before sending the chunk.
-        /// <exception cref="ArgumentException">The chunk violates the size rules, the stream is positioned past its end, or the sizes are inconsistent. Nothing is sent.</exception>
-        /// <exception cref="InvalidOperationException">No upload session has been initiated. Nothing is sent.</exception>
         /// </remarks>
         /// <param name="uploadUri">The resumable upload session URI. Must not be null.</param>
         /// <param name="chunkStream">The stream containing data for this chunk. Must not be null.</param>
@@ -227,6 +225,8 @@ namespace Google.Cloud.Storage.V1
         /// </para>
         /// </param>
         /// <returns>The <see cref="IUploadProgress"/> of the chunk upload.</returns>
+        /// <exception cref="ArgumentException">The chunk violates the size rules, the stream is positioned past its end, or the sizes are inconsistent. Nothing is sent.</exception>
+        /// <exception cref="InvalidOperationException">The upload session URI is not absolute. Nothing is sent.</exception>
         public virtual IUploadProgress UploadChunk(
             Uri uploadUri,
             Stream chunkStream,
@@ -243,8 +243,6 @@ namespace Google.Cloud.Storage.V1
         /// exact multiple of 256 KiB (262,144 bytes). The final chunk may be of arbitrary length.
         /// When <paramref name="rangeStart"/> is not specified, the current committed byte offset is queried from 
         /// the server first before sending the chunk.
-        /// <exception cref="ArgumentException">The chunk violates the size rules, the stream is positioned past its end, or the sizes are inconsistent. Nothing is sent.</exception>
-        /// <exception cref="InvalidOperationException">No upload session has been initiated. Nothing is sent.</exception>
         /// </remarks>
         /// <param name="uploadUri">The resumable upload session URI. Must not be null.</param>
         /// <param name="chunkStream">The stream containing data for this chunk. Must not be null.</param>
@@ -263,6 +261,8 @@ namespace Google.Cloud.Storage.V1
         /// </param>
         /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
         /// <returns>A task representing the asynchronous operation, returning the <see cref="IUploadProgress"/> of the chunk upload.</returns>
+        /// <exception cref="ArgumentException">The chunk violates the size rules, the stream is positioned past its end, or the sizes are inconsistent. Nothing is sent.</exception>
+        /// <exception cref="InvalidOperationException">The upload session URI is not absolute. Nothing is sent.</exception>
         public virtual Task<IUploadProgress> UploadChunkAsync(
             Uri uploadUri,
             Stream chunkStream,
