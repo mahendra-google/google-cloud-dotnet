@@ -392,11 +392,21 @@ namespace Google.Cloud.Storage.V1.Snippets
             using (var chunkStream = new MemoryStream(chunk1Data))
             {
                 var progress = await client.UploadChunkAsync(uploadUri, chunkStream, isFinalChunk: false, rangeStart: 0);
-                Console.WriteLine($"Chunk 1 uploaded. Bytes sent: {progress.BytesSent}, Status: {progress.Status}");
+                // Upload failures are reported in the result, not thrown: always check the status.
+                if (progress.Status != UploadStatus.Uploading || progress.BytesSent != chunkSize)
+                {
+                    // To recover, query the status, reposition the data to status.BytesSent and upload again.
+                    throw new InvalidOperationException($"Chunk 1 was not fully uploaded: {progress.Status}", progress.Exception);
+                }
+                Console.WriteLine($"Chunk 1 uploaded. Bytes sent: {progress.BytesSent}");
             }
 
             // 3. Query current upload status and committed byte offset on the server
             var status = await client.QueryUploadStatusAsync(uploadUri);
+            if (status.Status != UploadStatus.Uploading)
+            {
+                throw new InvalidOperationException($"Unexpected upload session state: {status.Status}", status.Exception);
+            }
             Console.WriteLine($"Committed bytes on server: {status.BytesSent}");
 
             // 4. Upload final chunk (can be any byte size)
@@ -404,9 +414,15 @@ namespace Google.Cloud.Storage.V1.Snippets
             using (var chunkStream = new MemoryStream(finalChunkData))
             {
                 var progress = await client.UploadChunkAsync(uploadUri, chunkStream, isFinalChunk: true, rangeStart: status.BytesSent);
-                Console.WriteLine($"Final chunk uploaded. Bytes sent: {progress.BytesSent}, Status: {progress.Status}");
+                if (progress.Status != UploadStatus.Completed)
+                {
+                    throw new InvalidOperationException($"Upload did not complete: {progress.Status}");
+                }
+                Console.WriteLine($"Final chunk uploaded. Bytes sent: {progress.BytesSent}");
             }
             // End sample
+            var uploaded = client.GetObject(bucketName, destination);
+            Assert.Equal((ulong) (chunkSize + 100), uploaded.Size);
         }
 
         [Fact]
